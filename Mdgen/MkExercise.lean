@@ -12,7 +12,7 @@ private def filterIgnored (lines : Array String) : Array String := Id.run do
 
     -- ignore pattern for a block
     if line.trimAscii.endsWith "--##--" then
-      ignoredBlock := ! ignoredBlock
+      ignoredBlock := !ignoredBlock
       continue
     if ignoredBlock then
       continue
@@ -30,19 +30,22 @@ private def filterIgnored (lines : Array String) : Array String := Id.run do
   ]
   filterIgnored content = #["piyo"]
 
-/-- remove some content from the given content
-and replace it with `sorry` -/
+/--
+remove some content from the given content
+and replace it with `sorry`
+-/
 public def mkExercise (content : Array String) : Array String := Id.run do
-  let content := filterIgnored content
-    |>.map (fun line => line.replaceAfter "/- sorry -/" "sorry")
-    |>.map (fun line => line.replaceEnclosed "/-+-/" "sorry")
+  let content :=
+    filterIgnored content
+      |>.map (fun line => line.replaceAfter "/- sorry -/" "sorry")
+      |>.map (fun line => line.replaceEnclosed "/-+-/" "sorry")
 
   let mut listen := true
   let mut result : Array String := #[]
   for line in content do
     if let some sorry_idx := line.findWhere "-- sorry" then
-      listen := ! listen
-      if ! listen then
+      listen := !listen
+      if !listen then
         result := result.push <| (line.take sorry_idx).copy ++ "sorry"
       continue
 
@@ -60,6 +63,6 @@ public def mkExercise (content : Array String) : Array String := Id.run do
   let actual := mkExercise content
   let expected := #[
     "def foo :=",
-    "  sorry",
+    "  sorry"
   ]
   actual = expected

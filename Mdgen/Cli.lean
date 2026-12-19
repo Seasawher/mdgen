@@ -15,7 +15,7 @@ public def runMdgenCmd (p : Parsed) : IO UInt32 := do
 
   let allFiles ← getAllFilePaths inputDir
   let leanFiles := allFiles.filter isLeanFile
-  let restFiles := allFiles.filter (fun fp => !isLeanFile fp && !isMarkdownFile fp)
+  let restFiles := allFiles.filter (fun fp => ! isLeanFile fp && ! isMarkdownFile fp)
 
   if p.hasFlag "count" then
     let mut globalCount := 0
@@ -49,16 +49,17 @@ public def runMdgenCmd (p : Parsed) : IO UInt32 := do
 private def versionStr := version% "v4.38.0-rc2"
 
 /-- API definition of `mdgen` command -/
-public def mkMdgenCmd : Cmd := `[Cli|
-  mdgen VIA runMdgenCmd; [versionStr]
-  "mdgen is a tool to generate .md files from .lean files."
+public def mkMdgenCmd : Cmd :=
+  `[Cli|
+      mdgen VIA runMdgenCmd; [versionStr]
+      "mdgen is a tool to generate .md files from .lean files."
 
-  FLAGS:
-    count; "Counts the total number of characters in the input Lean files."
-    copy; "Files in inputDir other than .lean files are simply copied as-is into outputDir. But .md files are always ignored so that you can avoid conflicts."
-    e, exercise; "Erases parts of Lean code and replaces them with sorry."
+      FLAGS:
+        count; "Counts the total number of characters in the input Lean files."
+        copy; "Files in inputDir other than .lean files are simply copied as-is into outputDir. But .md files are always ignored so that you can avoid conflicts."
+        e, exercise; "Erases parts of Lean code and replaces them with sorry."
 
-  ARGS:
-    input_dir : String; "The directory containing the input Lean files."
-    output_dir : String; "The directory to write the markdown files."
-]
+      ARGS:
+        input_dir : String; "The directory containing the input Lean files."
+        output_dir : String; "The directory to write the markdown files."
+    ]

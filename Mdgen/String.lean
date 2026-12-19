@@ -2,8 +2,10 @@ module
 
 open String
 
-/-- Syntax for String with break lines.
-Note that trailing comma is not allowed -/
+/--
+Syntax for String with break lines.
+Note that trailing comma is not allowed
+-/
 syntax "[str|" str,+ "]" : term
 
 macro_rules
@@ -11,15 +13,18 @@ macro_rules
   | `([str| $str, $strs:str,*]) => `($str ++ "\n" ++ [str| $strs,*])
 
 #guard
-  let expected := "Hello, World!\nhoge\n"
-  let actual := [str|
-    "Hello, World!",
-    "hoge"]
+  let expected :=
+    "Hello, World!\
+      \nhoge\n"
+  let actual :=
+    [str|
+      "Hello, World!",
+      "hoge"]
   expected = actual
 
 /-- determines whether the string contains the given string and returns its first index -/
 public def String.findWhere (line tgt : String) : Option Nat := Id.run do
-  for i in [0 : line.length - tgt.length + 1] do
+  for i in [0:line.length - tgt.length + 1] do
     let rest := line.drop i
     if rest.startsWith tgt then
       return some i
@@ -32,7 +37,7 @@ public def String.findWhere (line tgt : String) : Option Nat := Id.run do
 /-- determines whether the string contains the given string and returns its all indexes -/
 public def String.findWhereAll (line tgt : String) : Array Nat := Id.run do
   let mut result := #[]
-  for i in [0 : line.length - tgt.length + 1] do
+  for i in [0:line.length - tgt.length + 1] do
     let rest := line.drop i
     if rest.startsWith tgt then
       result := result.push i
@@ -52,7 +57,8 @@ public partial def String.replaceEnclosed (line marker tgt : String) : String :=
 
   let fst := occurence[0]!
   let snd := occurence[1]!
-  return (line.take fst).copy ++ tgt ++ replaceEnclosed (line.drop (snd + marker.length)).copy marker tgt
+  return (line.take fst).copy ++ tgt
+    ++ replaceEnclosed (line.drop (snd + marker.length)).copy marker tgt
 
 #guard "/-+-/ hello /-+-/ world!".replaceEnclosed "/-+-/" "sorry" = "sorry world!"
 #guard

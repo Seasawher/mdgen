@@ -20,8 +20,7 @@ public meta def mdgenCliVersionElab : TermElab := fun stx expectedType? => do
   let expectedVer := s!"v{Lean.versionString}"
   let actualVer := versionStx.getString
   if actualVer != expectedVer then
-    Lean.Meta.Tactic.TryThis.addSuggestion
-      (ref := versionStx)
+    Lean.Meta.Tactic.TryThis.addSuggestion (ref := versionStx)
       { suggestion := Syntax.mkStrLit expectedVer }
       (header := s!"Version mismatch: expected {expectedVer}, got {actualVer}")
   elabTerm versionStx expectedType?

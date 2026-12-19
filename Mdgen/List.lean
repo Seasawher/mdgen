@@ -14,8 +14,10 @@ public def List.diff [BEq α] (as : List α) (bs : List α) : List α :=
 
 #guard List.diff ["test", "src", "first"] ["test", "out"] = ["src", "first"]
 
-/-- a variant of `List.span` which return a list including
-at most one "edge" element -/
+/--
+a variant of `List.span` which return a list including
+at most one "edge" element
+-/
 public def List.spanWithEdge {α : Type} (p : α → Bool) (as : List α) : List α × List α :=
   let ⟨l, r⟩ := as.span p
   match r with

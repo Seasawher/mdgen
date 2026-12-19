@@ -10,13 +10,10 @@ open System FilePath
 public structure RichLine where
   /-- text content -/
   content : String
-
   /-- nest level -/
   level : Nat
-
   /-- whether the line ends with the closing symbol or not. -/
   close : Bool
-
   /-- whether the line should be ignored when buiding `Block` -/
   missing : Bool := false
 deriving Repr, BEq, Inhabited
@@ -32,7 +29,7 @@ public def filterIgnored (lines : Array String) : Array String := Id.run do
     if line.endsWith "--#" then
       continue
     if line.endsWith "--#--" then
-      ignore := ! ignore
+      ignore := !ignore
       continue
     if ignore then
       continue
@@ -48,7 +45,8 @@ private def findDocCommentStart? (lines : Array String) : Option Nat := Id.run d
       return some idx
   return none
 
-/-- preprocess for converting doc comment to block comment
+/--
+preprocess for converting doc comment to block comment
 
 #### Return
 * `indexes`: the indexes of lines which are converted from doc comment to block comment.
@@ -61,7 +59,7 @@ public def preprocessForDocToBlock (lines : Array String) : Array Nat × Array S
   for line in lines do
     let ignoreLine := line.endsWith "--#"
     if line.endsWith "--#--" then
-      ignore := ! ignore
+      ignore := !ignore
       continue
     if ignore then
       continue
@@ -83,7 +81,8 @@ public def postprocessForDocToBlock (indexes : Array Nat) (i : Nat) (line : Stri
   else
     line
 
-/-- Receive a array of codes and count the nesting of block and sectioning comments.
+/--
+Receive a array of codes and count the nesting of block and sectioning comments.
 The corresponding opening and closing brackets should have the same level.
 -/
 public def analyze (lines : Array String) : List RichLine := Id.run do
@@ -96,63 +95,58 @@ public def analyze (lines : Array String) : List RichLine := Id.run do
     if line.startsWith "/--" then
       doc := true
     if line.startsWith "/-" && ! line.startsWith "/--" then
-      if ! doc then
+      if !doc then
         level := level + 1
       else
         blockCommentInDoc := true
     let newLine := postprocessForDocToBlock indexes i line
-    res := {content := newLine, level := level, close := line.endsWith "-/" && ! doc} :: res
+    res := { content := newLine, level := level, close := line.endsWith "-/" && !doc } :: res
     if line.endsWith "-/" then
-      if ! doc then
+      if !doc then
         level := level - 1
-      if ! blockCommentInDoc then
+      if !blockCommentInDoc then
         doc := false
       blockCommentInDoc := false
   return res.reverse
 
-
-
 set_option linter.unusedVariables false in
-
 /-- test for `analyze` function -/
-private def runTest (title := "") (input : Array String) (expected : List (Nat × Bool))  : IO Unit := do
+private def runTest (title := "") (input : Array String) (expected : List (Nat × Bool))
+    : IO Unit := do
   let output := analyze input |>.map (fun x => (x.level, x.close))
   if output ≠ expected then
-    throw <| .userError s!"Test failed: \n{output}"
+    throw <| .userError s!"Test failed: \
+      \n{output}"
 
-#eval runTest
-  (title := "nested block comment")
+#eval runTest (title := "nested block comment")
   #[
     "/-",
-      "/- inline -/",
-      "/- multi",
-      "line -/",
-      "hoge",
+    "/- inline -/",
+    "/- multi",
+    "line -/",
+    "hoge",
     "-/",
     "foo"
   ]
   [(1, false), (2, true), (2, false), (2, true), (1, false), (1, true), (0, false)]
 
-#eval runTest
-  (title := "sectioning comment and nested block comment")
+#eval runTest (title := "sectioning comment and nested block comment")
   #[
     "/-! hoge fuga",
-      "/- foo! -/",
+    "/- foo! -/",
     "-/",
     "def foo := 1"
   ]
   [(1, false), (2, true), (1, true), (0, false)]
 
-#eval runTest
-  (title := "one line doc comment")
+#eval runTest (title := "one line doc comment")
   #[
     "/-- hoge -/",
     "def hoge := \"hoge\""
   ]
   [(0, false), (0, false)]
 
-#eval runTest
-  (title := "multi line doc comment")
+#eval runTest (title := "multi line doc comment")
   #[
     "/-- hoge",
     "fuga -/",
@@ -160,20 +154,18 @@ private def runTest (title := "") (input : Array String) (expected : List (Nat �
   ]
   [(0, false), (0, false), (0, false)]
 
-#eval runTest
-  (title := "raw code block")
+#eval runTest (title := "raw code block")
   #[
     "/-",
-      "```lean",
-      "/-- greeting -/",
-      "def foo := \"Hello World!\"",
-      "```",
+    "```lean",
+    "/-- greeting -/",
+    "def foo := \"Hello World!\"",
+    "```",
     "-/"
   ]
   [(1, false), (1, false), (1, false), (1, false), (1, false), (1, true)]
 
-#eval runTest
-  (title := "multi line ignoring")
+#eval runTest (title := "multi line ignoring")
   #[
     "--#--",
     "this is ignored",
@@ -183,8 +175,7 @@ private def runTest (title := "") (input : Array String) (expected : List (Nat �
   ]
   [(0, false)]
 
-#eval runTest
-  (title := "empty lines")
+#eval runTest (title := "empty lines")
   #[
     "",
     ""
