@@ -86,25 +86,12 @@ def buildFstBlock (lines : List RichLine) : Block × List RichLine :=
 
 private theorem spanLoop_snd_length_le (p : RichLine → Bool) (xs acc : List RichLine) :
     (List.span.loop p xs acc).2.length ≤ xs.length := by
-  induction xs generalizing acc with
-  | nil => simp [List.span.loop]
-  | cons x xs ih =>
-    cases hp : p x with
-    | false => simp [List.span.loop, hp]
-    | true =>
-      simp only [List.span.loop, hp, List.length_cons]
-      exact Nat.le.step (ih _)
+  induction xs generalizing acc <;> grind [List.span.loop]
 
 private theorem spanWithEdge_snd_length_lt (p : RichLine → Bool) (x : RichLine)
     (xs : List RichLine) : ((x :: xs).spanWithEdge p).2.length < (x :: xs).length := by
   have h := spanLoop_snd_length_le p (x :: xs) []
-  unfold List.spanWithEdge
-  simp only [List.span] at *
-  split
-  · simp
-  · rename_i y ys
-    simp_all
-    omega
+  grind [List.spanWithEdge, List.span]
 
 private theorem buildFstBlock_rest_length_lt (x : RichLine) (xs : List RichLine) :
     (buildFstBlock (x :: xs)).2.length < (x :: xs).length := by
@@ -113,7 +100,7 @@ private theorem buildFstBlock_rest_length_lt (x : RichLine) (xs : List RichLine)
   simp only [h]
   by_cases hz : line.level == 0
   · simp only [hz, ite_true, List.span, List.span.loop, List.length_cons]
-    exact Nat.lt_succ_of_le (spanLoop_snd_length_le _ _ _)
+    grind [spanLoop_snd_length_le]
   · simp only [hz, Bool.false_eq_true, ite_false]
     exact spanWithEdge_snd_length_lt _ _ _
 
@@ -128,10 +115,7 @@ where
       match hblock : buildFstBlock lines with
       | (block, rest) =>
         have h : rest.length < (x :: xs).length := by
-          have hr := congrArg Prod.snd hblock
-          simp only at hr
-          rw [← hr, hlines]
-          exact buildFstBlock_rest_length_lt x xs
+          grind [buildFstBlock_rest_length_lt]
         buildBlocksAux (block :: acc) rest
   termination_by lines.length
 
