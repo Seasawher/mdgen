@@ -45,7 +45,7 @@ public def runMdgenCmd (p : Parsed) : IO UInt32 := do
       IO.FS.copyFile restFile outputFilePath
   return 0
 
-private def versionStr := s!"v{Lean.versionString}"
+private def versionStr := "v4.38.0-rc2"
 
 /-- API definition of `mdgen` command -/
 public def mkMdgenCmd : Cmd :=
