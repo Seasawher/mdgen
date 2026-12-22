@@ -84,16 +84,52 @@ def buildFstBlock (lines : List RichLine) : Block × List RichLine :=
   }
   (fstBlock, splited.snd)
 
+private theorem spanLoop_snd_length_le (p : RichLine → Bool) (xs acc : List RichLine) :
+    (List.span.loop p xs acc).2.length ≤ xs.length := by
+  induction xs generalizing acc with
+  | nil => simp [List.span.loop]
+  | cons x xs ih =>
+    cases hp : p x with
+    | false => simp [List.span.loop, hp]
+    | true =>
+      simp only [List.span.loop, hp, List.length_cons]
+      exact Nat.le.step (ih _)
+
+private theorem spanWithEdge_snd_length_lt (p : RichLine → Bool) (x : RichLine)
+    (xs : List RichLine) : ((x :: xs).spanWithEdge p).2.length < (x :: xs).length := by
+  have h := spanLoop_snd_length_le p (x :: xs) []
+  unfold List.spanWithEdge
+  simp only [List.span] at *
+  split
+  · simp
+  · rename_i y ys
+    simp_all
+    omega
+
+private theorem buildFstBlock_rest_length_lt (x : RichLine) (xs : List RichLine) :
+    (buildFstBlock (x :: xs)).2.length < (x :: xs).length := by
+  simp only [buildFstBlock, List.head!, List.tail!]
+  generalize h : x.handleQuote.1.handleLangMeta.1 = line
+  simp only [h]
+  by_cases hz : line.level == 0
+  · simp only [hz, ite_true, List.span, List.span.loop, List.length_cons]
+    exact Nat.lt_succ_of_le (spanLoop_snd_length_le _ _ _)
+  · simp only [hz, Bool.false_eq_true, ite_false]
+    exact spanWithEdge_snd_length_lt _ _ _
+
 /-- build a `Block` from a `RichLine` -/
-partial def buildBlocks (lines : List RichLine) : List Block := buildBlocksAux [] lines
+def buildBlocks (lines : List RichLine) : List Block := buildBlocksAux [] lines
 where
   /-- Tail-recursive worker for `buildBlocks`. -/
   buildBlocksAux (acc : List Block) (lines : List RichLine) : List Block :=
     match lines with
     | [] => acc.reverse
-    | _ =>
-      let (block, rest) := buildFstBlock lines
-      buildBlocksAux (block :: acc) rest
+    | x :: xs =>
+      let result := buildFstBlock (x :: xs)
+      buildBlocksAux (result.1 :: acc) result.2
+  termination_by lines.length
+  decreasing_by
+    exact buildFstBlock_rest_length_lt x xs
 
 /-- convert a `Block` intro a markdown snippet -/
 protected def Block.toString (b : Block) : String := Id.run do
