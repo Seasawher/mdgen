@@ -1,5 +1,8 @@
 module
 
+import Std.WP
+import Init.Data.String.Lemmas.TakeDrop
+
 open String
 
 /--
@@ -45,20 +48,54 @@ public def String.findWhereAll (line tgt : String) : Array Nat := Id.run do
 
 #guard String.findWhereAll "fuga fuga" "fuga" = #[0, 5]
 
+open Std WP in
+set_option experimental.vcgen true in
+private theorem findWhereAll_toList (line tgt : String) :
+    (line.findWhereAll tgt).toList =
+      (List.range (line.length - tgt.length + 1)).filter (fun i => (line.drop i).startsWith tgt) := by
+  generalize h : line.findWhereAll tgt = r
+  apply Id.of_run_eq_wp h
+  vcgen
+  case inv1 =>
+    exact fun pref _ result => result.toList = pref.filter (fun i => (line.drop i).startsWith tgt)
+  all_goals grind [Legacy.Range.size, List.range_eq_range']
+
+private theorem findWhereAll_size_le (line tgt : String) :
+    (line.findWhereAll tgt).size ≤ line.length + 1 := by
+  have h := List.length_filter_le (fun i => (line.drop i).startsWith tgt)
+    (List.range (line.length - tgt.length + 1))
+  rw [← findWhereAll_toList] at h
+  grind [Array.length_toList, List.length_range]
+
+private theorem findWhereAll_second_pos (line tgt : String)
+    (h : 1 < (line.findWhereAll tgt).size) : 0 < (line.findWhereAll tgt)[1]! := by
+  have hs : (line.findWhereAll tgt).toList.Pairwise (· < ·) := by
+    rw [findWhereAll_toList]
+    exact List.Pairwise.filter _ List.pairwise_lt_range
+  have hlt := hs.rel_getElem_of_lt (i := 0) (j := 1) (by grind) (by simpa) (by decide)
+  grind
+
 /-- relace the part which is enclosed by `marker` with `tgt` -/
-public partial def String.replaceEnclosed (line marker tgt : String) : String := Id.run do
+public def String.replaceEnclosed (line marker tgt : String) : String := Id.run do
   let occurence := findWhereAll line marker
 
-  if occurence.size = 0 then
+  if hzero : occurence.size = 0 then
     return line
 
-  if occurence.size % 2 != 0 then
-    panic! s!"invalid number of {marker} appear."
+  else if hodd : occurence.size % 2 != 0 then
+    return panic! s!"invalid number of {marker} appear."
 
-  let fst := occurence[0]!
-  let snd := occurence[1]!
-  return (line.take fst).copy ++ tgt
-    ++ replaceEnclosed (line.drop (snd + marker.length)).copy marker tgt
+  else
+    have hsize : 1 < (line.findWhereAll marker).size := by grind
+    let fst := occurence[0]!
+    let snd := occurence[1]!
+    have h : (line.drop (snd + marker.length)).copy.length < line.length := by
+      have hl := findWhereAll_size_le line marker
+      have hs := findWhereAll_second_pos line marker hsize
+      grind [← String.length_toList, String.toList_copy_drop, List.length_drop]
+    return (line.take fst).copy ++ tgt
+      ++ replaceEnclosed (line.drop (snd + marker.length)).copy marker tgt
+termination_by line.length
 
 #guard "/-+-/ hello /-+-/ world!".replaceEnclosed "/-+-/" "sorry" = "sorry world!"
 #guard
