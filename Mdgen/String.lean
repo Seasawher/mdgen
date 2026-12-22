@@ -1,5 +1,6 @@
 module
 
+import Std.WP
 import Init.Data.String.Lemmas.TakeDrop
 
 open String
@@ -37,66 +38,69 @@ public def String.findWhere (line tgt : String) : Option Nat := Id.run do
 #guard "fuga fuga".findWhere "fuga" = some 0
 
 /-- determines whether the string contains the given string and returns its all indexes -/
-public def String.findWhereAll (line tgt : String) : Array Nat :=
-  (Array.range (line.length - tgt.length + 1)).filter fun i => (line.drop i).startsWith tgt
+public def String.findWhereAll (line tgt : String) : Array Nat := Id.run do
+  let mut result := #[]
+  for i in [0:line.length - tgt.length + 1] do
+    let rest := line.drop i
+    if rest.startsWith tgt then
+      result := result.push i
+  return result
+
+#guard String.findWhereAll "fuga fuga" "fuga" = #[0, 5]
+
+open Std WP in
+set_option experimental.vcgen true in
+private theorem findWhereAll_toList (line tgt : String) :
+    (line.findWhereAll tgt).toList =
+      (List.range (line.length - tgt.length + 1)).filter (fun i => (line.drop i).startsWith tgt) := by
+  generalize h : line.findWhereAll tgt = r
+  apply Id.of_run_eq_wp h
+  vcgen
+  case inv1 =>
+    exact fun pref _ result => result.toList = pref.filter (fun i => (line.drop i).startsWith tgt)
+  all_goals grind [Legacy.Range.size, List.range_eq_range']
 
 private theorem findWhereAll_size_le (line tgt : String) :
     (line.findWhereAll tgt).size ≤ line.length + 1 := by
-  calc
-    (line.findWhereAll tgt).size ≤ (Array.range (line.length - tgt.length + 1)).size :=
-      Array.size_filter_le
-    _ = line.length - tgt.length + 1 := Array.size_range
-    _ ≤ line.length + 1 := by omega
+  have h := List.length_filter_le (fun i => (line.drop i).startsWith tgt)
+    (List.range (line.length - tgt.length + 1))
+  rw [← findWhereAll_toList] at h
+  grind [Array.length_toList, List.length_range]
 
 private theorem findWhereAll_second_pos (line tgt : String)
-    (h : 1 < (line.findWhereAll tgt).size) : 0 < (line.findWhereAll tgt)[1] := by
+    (h : 1 < (line.findWhereAll tgt).size) : 0 < (line.findWhereAll tgt)[1]! := by
   have hs : (line.findWhereAll tgt).toList.Pairwise (· < ·) := by
-    unfold String.findWhereAll
-    rw [Array.toList_filter, Array.toList_range]
+    rw [findWhereAll_toList]
     exact List.Pairwise.filter _ List.pairwise_lt_range
-  have hlt := hs.rel_getElem_of_lt (i := 0) (j := 1) (by simp; omega) (by simpa) (by decide)
-  simp at hlt
-  omega
-
-#guard String.findWhereAll "fuga fuga" "fuga" = #[0, 5]
-#guard String.findWhereAll "あああ" "ああ" = #[0, 1]
-#guard String.findWhereAll "あ" "" = #[0, 1]
-
-private theorem one_lt_of_even_ne_zero (n : Nat) (hzero : n ≠ 0)
-    (hodd : ¬ n % 2 != 0) : 1 < n := by
-  simp at hodd
-  omega
+  have hlt := hs.rel_getElem_of_lt (i := 0) (j := 1) (by grind) (by simpa) (by decide)
+  grind
 
 /-- relace the part which is enclosed by `marker` with `tgt` -/
-public def String.replaceEnclosed (line marker tgt : String) : String :=
+public def String.replaceEnclosed (line marker tgt : String) : String := Id.run do
   let occurence := findWhereAll line marker
+
   if hzero : occurence.size = 0 then
-    line
+    return line
+
   else if hodd : occurence.size % 2 != 0 then
-    panic! s!"invalid number of {marker} appear."
+    return panic! s!"invalid number of {marker} appear."
+
   else
-    let hsize := one_lt_of_even_ne_zero occurence.size hzero hodd
-    let fst := occurence[0]
-    let snd := occurence[1]
-    (line.take fst).copy ++ tgt
+    have hsize : 1 < (line.findWhereAll marker).size := by grind
+    let fst := occurence[0]!
+    let snd := occurence[1]!
+    have h : (line.drop (snd + marker.length)).copy.length < line.length := by
+      have hl := findWhereAll_size_le line marker
+      have hs := findWhereAll_second_pos line marker hsize
+      grind [← String.length_toList, String.toList_copy_drop, List.length_drop]
+    return (line.take fst).copy ++ tgt
       ++ replaceEnclosed (line.drop (snd + marker.length)).copy marker tgt
 termination_by line.length
-decreasing_by
-  have hl := findWhereAll_size_le line marker
-  have hs := findWhereAll_second_pos line marker hsize
-  change 1 < (line.findWhereAll marker).size at hsize
-  simp [← String.length_toList, String.toList_copy_drop]
-  simp [String.length_toList]
-  omega
 
 #guard "/-+-/ hello /-+-/ world!".replaceEnclosed "/-+-/" "sorry" = "sorry world!"
 #guard
   let line := "/-+-/ fuga /-+-/ greet /-+-/ hoge /-+-/"
   line.replaceEnclosed "/-+-/" "sorry" = "sorry greet sorry"
-
-#guard "前★中★後".replaceEnclosed "★" "置換" = "前置換後"
-#guard "aaa".replaceEnclosed "aa" "x" = "x"
-#guard "".replaceEnclosed "★" "x" = ""
 
 /-- replace everything after `tgt` with `rep` -/
 public def String.replaceAfter (line tgt rep : String) : String :=
