@@ -122,14 +122,18 @@ def buildBlocks (lines : List RichLine) : List Block := buildBlocksAux [] lines
 where
   /-- Tail-recursive worker for `buildBlocks`. -/
   buildBlocksAux (acc : List Block) (lines : List RichLine) : List Block :=
-    match lines with
+    match hlines : lines with
     | [] => acc.reverse
     | x :: xs =>
-      let result := buildFstBlock (x :: xs)
-      buildBlocksAux (result.1 :: acc) result.2
+      match hblock : buildFstBlock lines with
+      | (block, rest) =>
+        have h : rest.length < (x :: xs).length := by
+          have hr := congrArg Prod.snd hblock
+          simp only at hr
+          rw [← hr, hlines]
+          exact buildFstBlock_rest_length_lt x xs
+        buildBlocksAux (block :: acc) rest
   termination_by lines.length
-  decreasing_by
-    exact buildFstBlock_rest_length_lt x xs
 
 /-- convert a `Block` intro a markdown snippet -/
 protected def Block.toString (b : Block) : String := Id.run do
