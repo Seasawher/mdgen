@@ -84,17 +84,17 @@ def buildFstBlock (lines : List RichLine) : Block × List RichLine :=
   }
   (fstBlock, splited.snd)
 
-private theorem spanLoop_snd_length_le (p : RichLine → Bool) (xs acc : List RichLine) :
-    (List.span.loop p xs acc).2.length ≤ xs.length := by
+private theorem spanLoop_snd_length_le (p : RichLine → Bool) (xs acc : List RichLine)
+    : (List.span.loop p xs acc).snd.length ≤ xs.length := by
   induction xs generalizing acc <;> grind [List.span.loop]
 
-private theorem spanWithEdge_snd_length_lt (p : RichLine → Bool) (x : RichLine)
-    (xs : List RichLine) : ((x :: xs).spanWithEdge p).2.length < (x :: xs).length := by
+private theorem spanWithEdge_snd_length_lt (p : RichLine → Bool) (x : RichLine) (xs : List RichLine)
+    : ((x :: xs).spanWithEdge p).snd.length < (x :: xs).length := by
   have h := spanLoop_snd_length_le p (x :: xs) []
   grind [List.spanWithEdge, List.span]
 
-private theorem buildFstBlock_rest_length_lt (x : RichLine) (xs : List RichLine) :
-    (buildFstBlock (x :: xs)).2.length < (x :: xs).length := by
+private theorem buildFstBlock_rest_length_lt (x : RichLine) (xs : List RichLine)
+    : (buildFstBlock (x :: xs)).snd.length < (x :: xs).length := by
   simp only [buildFstBlock, List.head!, List.tail!]
   generalize h : x.handleQuote.1.handleLangMeta.1 = line
   simp only [h]
@@ -114,8 +114,7 @@ where
     | x :: xs =>
       match hblock : buildFstBlock lines with
       | (block, rest) =>
-        have h : rest.length < (x :: xs).length := by
-          grind [buildFstBlock_rest_length_lt]
+        have h : rest.length < (x :: xs).length := by grind [buildFstBlock_rest_length_lt]
         buildBlocksAux (block :: acc) rest
   termination_by lines.length
 
